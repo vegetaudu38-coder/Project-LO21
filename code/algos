@@ -1,0 +1,90 @@
+Bit : unsigned char
+Cellule : struct (Bit bit; struct Cellule *suivant;)
+Fonction ajouterEnTete(ind : Individu, b : Bit) : Individu
+debut
+    c : Cellule <- creercellule()
+    si c=INDEFINI alors afficher(ERREUR D'ALLOCATION0)
+                        ajouterEnTete<-EXIT_FAILURE
+    bit(c)<-b
+    suivant(c)<-ind
+    ajouterEnTete<-c
+fin
+
+Procedure libererIndividu(ind : Individu)
+debut
+    tmp : creercellule()
+    Tant que ind!= INDEFINI FAIRE
+        tmp<-ind
+        ind<-suivant(ind)
+        liberer(tmp)
+    Fait
+fin
+
+Procédure afficherIndividu(ind : Individu)
+Début
+    courant<-creerIndividu
+    courant ← ind
+    Tant que courant ≠ NULL faire
+        Afficher(courant→bit)
+        courant ← courant→suivant
+    Fin Tant que
+    Afficher(retour à la ligne)
+Fin
+
+Fonction initIter(n :int) : Individu
+debut   
+    ind<-creerIndividu()
+    ind<-INDEFINI
+    i : int
+    Tant que i < n faire
+        ind<-ajouterEnTete(ind,(Bit)(random()%2))
+        i<-i+1
+    Fait
+    initIter ind
+fin
+
+Fonction initRec(n int) : Individu
+debut
+    si n=0 faire initRec<-INDEFINI
+    sinon initRec<-ajouterEnTete(initRec(n-1),(Bit)(random()%2))
+Fin
+
+Fonction decoder(ind : Individu) : int
+debut
+    valeur : int <- 0
+    courant : Individu <-ind
+    tant que courant!= INDEFINI faire
+        valeur <- 2 * valeur + bit(courant)
+        courant <- suivant(courant)
+    Fait
+    decoder <- valeur
+fin
+
+Procedure croiser(ind1 : Individu, ind2 : Individu, pCroise : double)
+debut
+    tmp : Bit
+    tirage : double
+    Tant que (ind1!= INDEFINI ET int2!= INDEFINI) FAIRE
+        tirage <- random entre 0 et 1
+        si tirage < pCroise alors
+            tmp <- bit(ind1)
+            bit(ind1) <- bit(ind2)
+            bit(ind2)<- tmp
+        fin si
+        ind1 <- suivant(ind1)
+        ind2 <- suivant(ind2)
+    Fait
+fin
+
+Fonction qualite(ind : Individu) : Réel
+
+Début
+    x <- decoder(ind)
+    X <- (x / 2^longIndiv) * (B − A) + A
+
+    Si FONCTION_F2 est définie alors
+        qualite −ln(X)          // f2
+    Sinon
+        qualite −X × X          // f1
+    Fin Si
+Fin

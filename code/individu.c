@@ -29,10 +29,15 @@ void libererIndividu(Individu ind)
 /* Affiche les bits de gauche à droite */
 void afficherIndividu(Individu ind)
 {
-    for (; ind != NULL; ind = ind->suivant)
-        printf("%d", ind->bit);
-    printf("\n");
+    Individu courant;
+    courant = ind;                   
+    while (courant != NULL)  {
+        printf("%d", courant->bit); 
+        courant = courant->suivant;  
+    }                                
+    printf("\n");                    
 }
+
 
 /* ---------- Initialisation aléatoire ---------- */
 
@@ -40,9 +45,11 @@ void afficherIndividu(Individu ind)
 Individu initIter(int n)
 {
     Individu ind = NULL;
-    int i;
-    for (i = 0; i < n; i++)
+    int i=0;
+    While (i < n) {
         ind = ajouterEnTete(ind, (Bit)(rand() % 2));
+        i++;
+    }
     return ind;
 }
 
@@ -60,10 +67,17 @@ Individu initRec(int n)
 int decoder(Individu ind)
 {
     int valeur = 0;
-    for (; ind != NULL; ind = ind->suivant)
-        valeur = 2 * valeur + ind->bit;
+    Individu courant = ind;
+
+    while (courant != NULL)
+    {
+        valeur = 2 * valeur + courant->bit;
+        courant = courant->suivant;
+    }
+
     return valeur;
 }
+
 
 /* ---------- Croisement ---------- */
 
