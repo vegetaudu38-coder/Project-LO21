@@ -1,0 +1,359 @@
+
+```
+CellulePop : struct (Individu indiv; struct CellulePop *suivant;)
+Population : pointeur vers CellulePop
+```
+
+Convention : `indiv(c)` et `suivant(c)` désignent les champs d'une cellule `c`. Un paramètre marqué « par adresse » peut être modifié par la procédure (équivalent d'un `Population *` en C).
+
+
+Fonction ajouterIndividuPop(pop : Population, ind : Individu) : population
+debut
+    c : CellulePop <- creerCellulePop()
+    si c = INDEFINI alors afficher(ERREUR D'ALLOCATION)
+                          quitter(EXIT_FAILURE)
+    fin si
+    indiv(c) <- ind
+    suivant(c) <- pop
+    ajouterIndividuPop <- c
+fin
+```
+
+---
+
+## libererPopulation
+
+```
+Procedure libererPopulation(pop : Population)
+debut
+    temp : CellulePop
+    Tant que pop != INDEFINI FAIRE
+        temp <- pop
+        pop <- suivant(pop)
+        libererIndividu(indiv(temp))
+        liberer(temp)
+    Fait
+fin
+```
+
+---
+
+## afficherPopulation
+
+```
+Procedure afficherPopulation(pop : Population)
+debut
+    i : int <- 1
+    Tant que pop != INDEFINI FAIRE
+        afficher("Individu ", i, " | Valeur : ", decoder(indiv(pop)),
+                 " | Qualite : ", qualite(indiv(pop)), " | Bits : ")
+        afficherIndividu(indiv(pop))
+        i <- i + 1
+        pop <- suivant(pop)
+    Fait
+fin
+```
+
+---
+
+## taillePopulation
+
+```
+Fonction taillePopulation(pop : Population) : int
+debut
+    t : int <- 0
+    Tant que pop != INDEFINI FAIRE
+        t <- t + 1
+        pop <- suivant(pop)
+    Fait
+    taillePopulation <- t
+fin
+```
+
+---
+
+## copierIndividu
+
+On construit la copie de la tête vers la queue : `dernier` mémorise la dernière cellule créée pour y accrocher la suivante.
+
+```
+Fonction copierIndividu(src : Individu) : Individu
+debut
+    copie : Individu <- INDEFINI
+    dernier : Cellule <- INDEFINI
+    courant : Individu <- src
+    cellule : Cellule
+    Tant que courant != INDEFINI FAIRE
+        cellule <- creercellule()
+        si cellule = INDEFINI alors afficher(ERREUR D'ALLOCATION)
+                                    quitter(EXIT_FAILURE)
+        fin si
+        bit(cellule) <- bit(courant)
+        suivant(cellule) <- INDEFINI
+        si dernier = INDEFINI alors
+            copie <- cellule              // première cellule : tête de la copie
+        sinon
+            suivant(dernier) <- cellule   // on accroche à la fin
+        fin si
+        dernier <- cellule
+        courant <- suivant(courant)
+    Fait
+    copierIndividu <- copie
+fin
+```
+
+---
+
+## initPopulation
+
+```
+Fonction initPopulation(taillePop : int) : Population
+debut
+    pop : Population <- INDEFINI
+    i : int <- 0
+    Tant que i < taillePop FAIRE
+        pop <- ajouterIndividuPop(pop, initIter(longIndiv))
+        i <- i + 1
+    Fait
+    initPopulation <- pop
+fin
+```
+
+---
+
+## partitionner
+
+Sépare les individus de `reste` en deux listes : `sup` (qualité ≥ qPivot) et `inf` (qualité < qPivot). Les cellules sont réutilisées, pas copiées.
+
+```
+Procedure partitionner(reste : Population, qPivot : double,
+                       inf : Population par adresse, sup : Population par adresse)
+debut
+    suiv : Population
+    inf <- INDEFINI
+    sup <- INDEFINI
+    Tant que reste != INDEFINI FAIRE
+        suiv <- suivant(reste)
+        si qualite(indiv(reste)) >= qPivot alors
+            suivant(reste) <- sup
+            sup <- reste
+        sinon
+            suivant(reste) <- inf
+            inf <- reste
+        fin si
+        reste <- suiv
+    Fait
+fin
+```
+
+---
+
+## quicksortPop
+
+Trie de la meilleure à la moins bonne qualité (ordre décroissant).
+
+```
+Fonction quicksortPop(pop : Population) : Population
+debut
+    pivot : Population
+    qPivot : double
+    inf, sup, courant : Population
+
+    si pop = INDEFINI OU suivant(pop) = INDEFINI alors
+        quicksortPop <- pop
+    sinon
+        pivot <- pop                         // le premier individu sert de pivot
+        qPivot <- qualite(indiv(pivot))
+
+        partitionner(suivant(pop), qPivot, inf, sup)
+        suivant(pivot) <- INDEFINI
+
+        sup <- quicksortPop(sup)
+        inf <- quicksortPop(inf)
+
+        // Assemblage : groupe supérieur, pivot, groupe inférieur
+        suivant(pivot) <- inf
+        si sup = INDEFINI alors
+            quicksortPop <- pivot
+        sinon
+            courant <- sup
+            Tant que suivant(courant) != INDEFINI FAIRE
+                courant <- suivant(courant)
+            Fait
+            suivant(courant) <- pivot
+            quicksortPop <- sup
+        fin si
+    fin si
+fin
+```
+
+---
+
+## trierPopulation
+
+```
+Procedure trierPopulation(pop : Population par adresse)
+debut
+    si pop != INDEFINI alors
+        pop <- quicksortPop(pop)
+    fin si
+fin
+```
+
+---
+
+## croiserPopulation
+
+Les individus sont appariés au hasard (mélange de Fisher-Yates sur un tableau d'indices). Les croisements sont faits sur des copies, puis l'ancienne population est remplacée.
+
+```
+Procedure croiserPopulation(pop : Population par adresse, pCroisement : double)
+debut
+    n, i, j, k : int
+    courant, nouvelle : Population
+    tab : tableau de n CellulePop
+    ordre : tableau de n int
+    a, b : Individu
+
+    si pop = INDEFINI alors
+        retour
+    fin si
+
+    n <- taillePopulation(pop)
+    si n < 2 alors
+        retour
+    fin si
+
+    tab <- creerTableau(n)
+    ordre <- creerTableau(n)
+    si tab = INDEFINI OU ordre = INDEFINI alors
+        afficher(ERREUR D'ALLOCATION)
+        quitter(EXIT_FAILURE)
+    fin si
+
+    // Range les cellules dans un tableau pour y accéder par leur numéro
+    nouvelle <- INDEFINI
+    courant <- pop
+    pour i de 0 à n-1 faire
+        tab[i] <- courant
+        ordre[i] <- i
+        courant <- suivant(courant)
+    Fait
+
+    // Mélange les numéros pour former les paires au hasard
+    pour i de n-1 à 1 (pas de -1) faire
+        j <- random() mod (i + 1)
+        k <- ordre[i]
+        ordre[i] <- ordre[j]
+        ordre[j] <- k
+    Fait
+
+    // Copie deux individus, croise les copies, les ajoute à la nouvelle liste
+    i <- 0
+    Tant que i + 1 < n FAIRE
+        a <- copierIndividu(indiv(tab[ordre[i]]))
+        b <- copierIndividu(indiv(tab[ordre[i + 1]]))
+        croiser(a, b, pCroisement)
+        nouvelle <- ajouterIndividuPop(nouvelle, a)
+        nouvelle <- ajouterIndividuPop(nouvelle, b)
+        i <- i + 2
+    Fait
+
+    // S'il reste un individu sans partenaire, on le copie sans le croiser
+    si n mod 2 = 1 alors
+        nouvelle <- ajouterIndividuPop(nouvelle, copierIndividu(indiv(tab[ordre[n-1]])))
+    fin si
+
+    // Remplace l'ancienne population et libère les tableaux temporaires
+    libererPopulation(pop)
+    pop <- nouvelle
+    liberer(tab)
+    liberer(ordre)
+fin
+```
+
+---
+
+## selectionnerPopulation
+
+Précondition : la population est déjà triée (les meilleurs sont en tête).
+
+```
+Procedure selectionnerPopulation(pop : Population par adresse, tSelect : int)
+debut
+    garde, aSupprimer, queue, source, cellule : Population
+    copie : Individu
+    taille, k, i : int
+
+    si pop = INDEFINI OU tSelect <= 0 alors
+        retour
+    fin si
+
+    taille <- taillePopulation(pop)
+    si tSelect >= taille alors
+        retour
+    fin si
+
+    // Trouve le dernier individu à garder
+    garde <- pop
+    pour i de 1 à tSelect-1 faire
+        garde <- suivant(garde)
+    Fait
+
+    // Coupe la liste et libère les individus non retenus
+    aSupprimer <- suivant(garde)
+    suivant(garde) <- INDEFINI
+    libererPopulation(aSupprimer)
+
+    // Ajoute des copies des individus retenus à la fin de la liste
+    queue <- garde
+    source <- pop
+    k <- 0
+    pour i de tSelect à taille-1 faire
+        cellule <- creerCellulePop()
+        copie <- copierIndividu(indiv(source))
+        si cellule = INDEFINI alors
+            afficher(ERREUR D'ALLOCATION)
+            quitter(EXIT_FAILURE)
+        fin si
+        indiv(cellule) <- copie
+        suivant(cellule) <- INDEFINI
+        suivant(queue) <- cellule
+        queue <- cellule
+
+        source <- suivant(source)
+        k <- k + 1
+        si k = tSelect alors        // on repart du premier individu retenu
+            source <- pop
+            k <- 0
+        fin si
+    Fait
+fin
+```
+
+---
+
+## trouverMeilleurInd
+
+Renvoie l'individu de meilleure qualité, sans le copier (INDEFINI si la population est vide).
+
+```
+Fonction trouverMeilleurInd(pop : Population) : Individu
+debut
+    best : Population
+
+    si pop = INDEFINI alors
+        trouverMeilleurInd <- INDEFINI
+    sinon
+        best <- pop
+        pop <- suivant(pop)
+        Tant que pop != INDEFINI FAIRE
+            si qualite(indiv(pop)) > qualite(indiv(best)) alors
+                best <- pop
+            fin si
+            pop <- suivant(pop)
+        Fait
+        trouverMeilleurInd <- indiv(best)
+    fin si
+fin
+```
