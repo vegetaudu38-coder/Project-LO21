@@ -2,9 +2,7 @@
 #include <stdlib.h>
 #include "Population.h"
 
-/* ---------- Fonctions outils ---------- */
-
-/* Ajoute un individu en tête de population */
+/* Ajoute un individu au début de la liste et renvoie la nouvelle tête. */
 Population ajouterIndividuPop(Population pop, Individu ind)
 {
     CellulePop *c = malloc(sizeof(CellulePop));
@@ -17,7 +15,7 @@ Population ajouterIndividuPop(Population pop, Individu ind)
     return c;
 }
 
-/* Libère la population et tous ses individus */
+/* Libère la mémoire de chaque individu et de chaque cellule de la liste. */
 void libererPopulation(Population pop)
 {
     CellulePop *temp;
@@ -29,7 +27,7 @@ void libererPopulation(Population pop)
     }
 }
 
-/* Affiche chaque individu avec sa valeur, sa qualité et ses bits */
+/* Affiche la valeur, la qualité et les bits de chaque individu. */
 void afficherPopulation(Population pop)
 {
     int i = 1;
@@ -41,6 +39,7 @@ void afficherPopulation(Population pop)
     }
 }
 
+/* Compte les individus en parcourant la liste. */
 int taillePopulation(Population pop)
 {
     int t = 0;
@@ -51,7 +50,7 @@ int taillePopulation(Population pop)
     return t;
 }
 
-/* Copie complète d'un individu (les cellules ne sont pas partagées) */
+/* Copie les bits d'un individu dans de nouvelles cellules. */
 static Individu copierIndividu(Individu src)
 {
     Individu copie = NULL;
@@ -73,8 +72,7 @@ static Individu copierIndividu(Individu src)
     return copie;
 }
 
-/* ---------- 1. Initialisation aléatoire ---------- */
-
+/* Crée une population de taillePop individus aléatoires de longIndiv bits. */
 Population initPopulation(int taillePop)
 {
     Population pop = NULL;
@@ -84,9 +82,7 @@ Population initPopulation(int taillePop)
     return pop;
 }
 
-/* ---------- 2. Tri quicksort (qualité décroissante) ---------- */
-
-/* Divise : répartit les cellules entre sup (qualité >= pivot) et inf (qualité < pivot) */
+/* Sépare les individus selon leur qualité : au moins celle du pivot, ou moins. */
 static void partitionner(Population reste, double qPivot,
                          Population *inf, Population *sup)
 {
@@ -106,12 +102,13 @@ static void partitionner(Population reste, double qPivot,
     }
 }
 
-/* Régner : trie récursivement puis concatène sup -> pivot -> inf */
+/* Trie les individus de la meilleure à la moins bonne qualité. */
 static Population quicksortPop(Population pop)
 {
     if (pop == NULL || pop->suivant == NULL)
         return pop;
 
+    /* Le premier individu sert de point de comparaison : c'est le pivot. */
     Population pivot = pop;
     double qPivot = qualite(pivot->indiv);
     Population inf, sup;
@@ -119,9 +116,11 @@ static Population quicksortPop(Population pop)
     partitionner(pop->suivant, qPivot, &inf, &sup);
     pivot->suivant = NULL;
 
+    /* Trie les deux groupes de la même façon. */
     sup = quicksortPop(sup);
     inf = quicksortPop(inf);
 
+    /* Assemble la liste : groupe supérieur, pivot, groupe inférieur. */
     pivot->suivant = inf;
     if (sup == NULL)
         return pivot;
@@ -133,16 +132,14 @@ static Population quicksortPop(Population pop)
     return sup;
 }
 
+/* Trie la population et met à jour le début de la liste. */
 void trierPopulation(Population *pop)
 {
     if (pop != NULL)
         *pop = quicksortPop(*pop);
 }
 
-/* ---------- 3. Croisement de la population ---------- */
-
-/* Construit P2 à partir de P1 : mélange les individus, croise les paires,
-   puis remplace P1 par P2. La taille est conservée. */
+/* Forme des paires au hasard et croise des copies, sans changer la taille. */
 void croiserPopulation(Population *pop, double pCroisement)
 {
     int n, i, j, k;
@@ -164,7 +161,7 @@ void croiserPopulation(Population *pop, double pCroisement)
         exit(EXIT_FAILURE);
     }
 
-    /* Tableau des cellules de P1 */
+    /* Range les cellules dans un tableau pour y accéder par leur numéro. */
     courant = *pop;
     for (i = 0; i < n; i++) {
         tab[i] = courant;
@@ -172,7 +169,7 @@ void croiserPopulation(Population *pop, double pCroisement)
         courant = courant->suivant;
     }
 
-    /* Mélange de Fisher-Yates : appariement aléatoire */
+    /* Mélange les numéros pour former les paires au hasard. */
     for (i = n - 1; i > 0; i--) {
         j = rand() % (i + 1);
         k = ordre[i];
@@ -180,7 +177,7 @@ void croiserPopulation(Population *pop, double pCroisement)
         ordre[j] = k;
     }
 
-    /* Paires croisées : copies des parents, croisement, ajout dans P2 */
+    /* Copie les deux individus, croise les copies et les ajoute à la nouvelle liste. */
     for (i = 0; i + 1 < n; i += 2) {
         Individu a = copierIndividu(tab[ordre[i]]->indiv);
         Individu b = copierIndividu(tab[ordre[i + 1]]->indiv);
@@ -189,10 +186,11 @@ void croiserPopulation(Population *pop, double pCroisement)
         nouvelle = ajouterIndividuPop(nouvelle, b);
     }
 
-    /* Si la taille est impaire, le dernier individu est recopié sans croisement */
+    /* S'il reste un individu sans partenaire, le copie sans le croiser. */
     if (n % 2 == 1)
         nouvelle = ajouterIndividuPop(nouvelle, copierIndividu(tab[ordre[n - 1]]->indiv));
 
+    /* Remplace l'ancienne population et libère les tableaux temporaires. */
     libererPopulation(*pop);
     *pop = nouvelle;
 
@@ -200,10 +198,8 @@ void croiserPopulation(Population *pop, double pCroisement)
     free(ordre);
 }
 
-/* ---------- 4. Sélection ---------- */
-
-/* Garde les tSelect premiers individus (population triée), puis complète
-   jusqu'à la taille initiale par recopie cyclique de ces tSelect individus. */
+/* Garde les tSelect premiers individus, puis les recopie pour retrouver la taille initiale.
+   La liste doit déjà être triée pour que les premiers soient les meilleurs. */
 void selectionnerPopulation(Population *pop, int tSelect)
 {
     Population garde, aSupprimer, queue, source;
@@ -216,17 +212,17 @@ void selectionnerPopulation(Population *pop, int tSelect)
     if (tSelect >= taille)
         return;
 
-    /* Repérer le tSelect-ième élément */
+    /* Trouve le dernier individu à garder. */
     garde = *pop;
     for (i = 1; i < tSelect; i++)
         garde = garde->suivant;
 
-    /* Tronquer et libérer le reste */
+    /* Coupe la liste et libère les individus non retenus. */
     aSupprimer = garde->suivant;
     garde->suivant = NULL;
     libererPopulation(aSupprimer);
 
-    /* Recopie cyclique des tSelect premiers individus */
+    /* Ajoute des copies des individus retenus à la fin de la liste. */
     queue = garde;
     source = *pop;
     k = 0;
@@ -244,16 +240,15 @@ void selectionnerPopulation(Population *pop, int tSelect)
 
         source = source->suivant;
         k++;
-        if (k == tSelect) {      /* on reprend au début des tSelect premiers */
+        if (k == tSelect) { /* Repart du premier individu retenu. */
             source = *pop;
             k = 0;
         }
     }
 }
 
-/* ---------- 5. Meilleur individu ---------- */
-
-/* Renvoie l'individu de qualité maximale (sans le copier) */
+/* Cherche l'individu de meilleure qualité et le renvoie sans le copier.
+   Renvoie NULL si la population est vide. */
 Individu trouverMeilleurInd(Population pop)
 {
     Population best;
