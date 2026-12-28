@@ -87,7 +87,7 @@ int main(void)
     srand((unsigned int)time(NULL));
 
     do {
-        printf('\n========== MENU =========="\n');
+        printf("\n========== MENU ==========\n");
         printf("1. Lancer une simulation\n");
         printf("2. Quitter\n");
         printf("===========================\n");
