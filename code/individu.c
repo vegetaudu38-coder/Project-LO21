@@ -46,7 +46,7 @@ Individu initIter(int n)
 {
     Individu ind = NULL;
     int i=0;
-    While (i < n) {
+    while (i < n) {
         ind = ajouterEnTete(ind, (Bit)(rand() % 2));
         i++;
     }
