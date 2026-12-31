@@ -5,6 +5,10 @@
 #include "Population.h"
 
 /* Demande un entier et le redemande tant qu'il est hors des bornes */
+/* Données : msg est le message à afficher, min et max sont les bornes 
+ * Résultat : l'entier lu 
+ * Lexique : v est l'entier lu 
+ */
 static int lireEntier(const char *msg, int min, int max)
 {
     int v;
@@ -26,6 +30,7 @@ static int lireEntier(const char *msg, int min, int max)
 }
 
 /* Lance une simulation complete */
+/* Lexique : taillePop est la taille de la population, tauxSelection est le taux de selection, nGen est le nombre de generations */
 static void lancerSimulation(void)
 {
     int taillePop;

@@ -20,7 +20,7 @@ void libererPopulation(Population pop)
 {
     CellulePop *temp;
     while (pop != NULL) {
-        temp = pop;
+        temp = pop; /* retient la cellule à libérer*/
         pop = pop->suivant;
         libererIndividu(temp->indiv);
         free(temp);
@@ -28,6 +28,8 @@ void libererPopulation(Population pop)
 }
 
 /* Affiche la valeur, la qualité et les bits de chaque individu. */
+/* Lexique : La fonction decoder donne la valeur décimale de l'individu à partir de ses bits, et la fonction qualite donne la qualité de l'individu
+ */ 
 void afficherPopulation(Population pop)
 {
     int i = 1;
@@ -51,10 +53,17 @@ int taillePopulation(Population pop)
 }
 
 /* Copie les bits d'un individu dans de nouvelles cellules. */
+/* Données : un individu src
+ * Résultat : un nouvel individu avec les mêmes bits
+ * Lexique : copie est un nouvel individu avec les mêmes bits que src, 
+ * fin est un pointeur vers le dernier élément de la copie, 
+ * courant est un pointeur vers l'élément courant de src, 
+ * cellule est une nouvelle cellule contenant le bit courant de src
+ */
 static Individu copierIndividu(Individu src)
 {
     Individu copie = NULL;
-    Individu *fin = &copie;
+    Individu *fin = &copie; 
     Individu courant = src;
 
     while (courant != NULL) {
@@ -73,6 +82,7 @@ static Individu copierIndividu(Individu src)
 }
 
 /* Crée une population de taillePop individus aléatoires de longIndiv bits. */
+/* Lexique : La fonction initIter crée un individu aléatoire de longueur longIndiv (voir individu.c) */
 Population initPopulation(int taillePop)
 {
     Population pop = NULL;
@@ -83,6 +93,9 @@ Population initPopulation(int taillePop)
 }
 
 /* Sépare les individus selon leur qualité : au moins celle du pivot, ou moins. */
+/* Données : une population reste, une qualité qPivot, et deux pointeurs vers des populations inf et sup
+ * Résultat : les populations inf et sup contiennent respectivement les individus avec une qualité inférieure ou égale, et supérieure à qPivot
+ */
 static void partitionner(Population reste, double qPivot,
                          Population *inf, Population *sup)
 {
@@ -103,6 +116,13 @@ static void partitionner(Population reste, double qPivot,
 }
 
 /* Trie les individus de la meilleure à la moins bonne qualité. */
+/* Données : une population pop
+ * Résultat : la population triée
+ * Lexique : pivot est le premier élément de la population, 
+ * qPivot est la qualité du pivot, 
+ * inf est la population des individus avec une qualité inférieure ou égale à qPivot, 
+ * sup est la population des individus avec une qualité supérieure à qPivot
+ */
 static Population quicksortPop(Population pop)
 {
     if (pop == NULL || pop->suivant == NULL)
@@ -110,7 +130,7 @@ static Population quicksortPop(Population pop)
 
     /* Le premier individu sert de point de comparaison : c'est le pivot. */
     Population pivot = pop;
-    double qPivot = qualite(pivot->indiv);
+    double qPivot = qualite(pivot->indiv); 
     Population inf, sup;
 
     partitionner(pop->suivant, qPivot, &inf, &sup);
@@ -140,9 +160,13 @@ void trierPopulation(Population *pop)
 }
 
 /* Forme des paires au hasard et croise des copies, sans changer la taille. */
+/* Lexique : courant est un pointeur vers l'élément courant de la population, 
+ * nouvelle est un pointeur vers la nouvelle population formée
+ * ordre est un tableau d'indices pour mélanger les individus,
+ */
 void croiserPopulation(Population *pop, double pCroisement)
 {
-    int n, i, j, k;
+    int n, i, j, k; /* n est la taille de la population, i, j, k sont des compteurs */
     Population courant, nouvelle = NULL;
     CellulePop **tab;
     int *ordre;
@@ -181,7 +205,7 @@ void croiserPopulation(Population *pop, double pCroisement)
     for (i = 0; i + 1 < n; i += 2) {
         Individu a = copierIndividu(tab[ordre[i]]->indiv);
         Individu b = copierIndividu(tab[ordre[i + 1]]->indiv);
-        croiser(a, b, pCroisement);
+        croiser(a, b, pCroisement);  /* Croise les deux individus */
         nouvelle = ajouterIndividuPop(nouvelle, a);
         nouvelle = ajouterIndividuPop(nouvelle, b);
     }
@@ -200,6 +224,11 @@ void croiserPopulation(Population *pop, double pCroisement)
 
 /* Garde les tSelect premiers individus, puis les recopie pour retrouver la taille initiale.
    La liste doit déjà être triée pour que les premiers soient les meilleurs. */
+/* Lexique : garde est un pointeur vers la première cellule de la population à garder,
+ * aSupprimer est un pointeur vers la première cellule de la population à supprimer,
+ * queue est un pointeur vers la dernière cellule de la population à modifier,
+ * source est un pointeur vers la première cellule de la population source
+ */
 void selectionnerPopulation(Population *pop, int tSelect)
 {
     Population garde, aSupprimer, queue, source;
@@ -249,6 +278,7 @@ void selectionnerPopulation(Population *pop, int tSelect)
 
 /* Cherche l'individu de meilleure qualité et le renvoie sans le copier.
    Renvoie NULL si la population est vide. */
+/* Lexique : best est un pointeur vers l'individu de meilleure qualité trouvé jusqu'à présent */
 Individu trouverMeilleurInd(Population pop)
 {
     Population best;
